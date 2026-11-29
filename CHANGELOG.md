@@ -1,5 +1,11 @@
 # tunestra
 
+## 0.9.1
+
+### Patch Changes
+
+- d35a41e: `tunestra setup --verbose` lists the inherited artifacts that a level excluded, with the level they come from and the level that excluded them.
+
 ## 0.9.0
 
 ### Minor Changes
