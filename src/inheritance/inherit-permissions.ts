@@ -1,7 +1,7 @@
 import { PermissionDecision } from '../shared/constants/permissions.ts';
 import type { PermissionRule, Preset } from '../shared/types/preset.ts';
-import type { ResolvedArtifact } from '../shared/types/resolution.ts';
-import { createOrigin, type Inheritance } from './inherit-artifacts.ts';
+import type { ExcludedArtifact, ResolvedArtifact } from '../shared/types/resolution.ts';
+import { createOrigin, type Exclusion, type Inheritance } from './inherit-artifacts.ts';
 
 type ResolvedRule = ResolvedArtifact<PermissionRule>;
 
@@ -12,13 +12,15 @@ type ResolvedRule = ResolvedArtifact<PermissionRule>;
  */
 export function inheritPermissions(levels: ReadonlyArray<Preset>): Inheritance<PermissionRule> {
   const inherited = new Map<string, ResolvedRule>();
+  const excluded: Array<ExcludedArtifact<PermissionRule>> = [];
   const problems: Array<string> = [];
 
   for (const level of levels) {
-    const excludeProblems = excludeRules(inherited, level);
+    const exclusion = excludeRules(inherited, level);
     const origin = createOrigin(level);
 
-    problems.push(...excludeProblems);
+    excluded.push(...exclusion.excluded);
+    problems.push(...exclusion.problems);
 
     for (const rule of level.permissions) {
       const id = buildRuleId(rule);
@@ -38,6 +40,7 @@ export function inheritPermissions(levels: ReadonlyArray<Preset>): Inheritance<P
 
   return {
     artifacts,
+    excluded,
     problems,
   };
 }
@@ -47,8 +50,13 @@ function buildRuleId(rule: PermissionRule): string {
   return `${rule.decision} ${rule.key}`;
 }
 
-function excludeRules(inherited: Map<string, ResolvedRule>, level: Preset): ReadonlyArray<string> {
+function excludeRules(
+  inherited: Map<string, ResolvedRule>,
+  level: Preset,
+): Exclusion<PermissionRule> {
   const keys = level.exclude.permissions ?? [];
+  const excludedBy = createOrigin(level);
+  const excluded: Array<ExcludedArtifact<PermissionRule>> = [];
   const problems: Array<string> = [];
 
   for (const key of keys) {
@@ -75,8 +83,15 @@ function excludeRules(inherited: Map<string, ResolvedRule>, level: Preset): Read
       const id = buildRuleId(match.artifact);
 
       inherited.delete(id);
+      excluded.push({
+        ...match,
+        excludedBy,
+      });
     }
   }
 
-  return problems;
+  return {
+    excluded,
+    problems,
+  };
 }

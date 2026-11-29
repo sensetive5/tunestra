@@ -63,6 +63,26 @@ describe('applyInheritance', () => {
     expect(skillKeys).toEqual(['domain-model', 'storybook']);
   });
 
+  it('remembers the excluded skill and the level that excluded it', async () => {
+    const projectDir = join(BASIC_INPUT, 'project');
+    const chain = await loadChain(projectDir);
+
+    const resolution = applyInheritance(chain);
+
+    const excluded = resolution.excluded.skills.map((skill) => ({
+      key: skill.artifact.key,
+      origin: skill.origin.name,
+      excludedBy: skill.excludedBy.name,
+    }));
+    expect(excluded).toEqual([
+      {
+        key: 'code-review',
+        origin: 'base',
+        excludedBy: 'team',
+      },
+    ]);
+  });
+
   it('patches an inherited MCP server and remembers who patched it', async () => {
     const projectDir = join(BASIC_INPUT, 'project');
     const chain = await loadChain(projectDir);

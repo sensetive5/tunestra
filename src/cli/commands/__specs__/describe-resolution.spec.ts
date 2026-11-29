@@ -22,6 +22,33 @@ describe('describeResolution', () => {
     );
   });
 
+  it('keeps an excluded artifact in the list and names the level that excluded it', async () => {
+    const projectDir = join(BASIC_INPUT, 'project');
+    const chain = await loadChain(projectDir);
+    const resolution = applyInheritance(chain);
+
+    const description = describeResolution(resolution);
+
+    expect(description).toContain(
+      '  code-review   base, excluded by team  ../presets/base/skills/code-review',
+    );
+  });
+
+  it('shows an excluded permission rule with its decision', async () => {
+    const root = await createTree({
+      'base/tunestra.preset.yaml': 'name: base\nlevel: base\npermissions:\n  allow: [Bash(ls *)]\n',
+      'project/tunestra.yaml': 'extends: [../base]\nexclude:\n  permissions: [Bash(ls *)]\n',
+    });
+    const chain = await loadChain(join(root, 'project'));
+    const resolution = applyInheritance(chain);
+
+    const description = describeResolution(resolution);
+
+    expect(description).toContain(
+      'Permissions\n  allow Bash(ls *)  base, excluded by project  ../base/tunestra.preset.yaml',
+    );
+  });
+
   it('shows every permission rule with its decision', async () => {
     const root = await createTree({
       'tunestra.yaml': 'permissions:\n  allow: [Bash(npm test *)]\n  deny: [Read(./.env)]\n',
