@@ -409,7 +409,7 @@ Generated files are never kept because of manual edits: change the sources inste
 | `tunestra setup` | Resolves the chain and regenerates every output |
 | `tunestra setup --dry-run` | Prints what would be written or removed, and the warnings |
 | `tunestra update [sources...]` | Moves git sources to the latest commit of their refs in `tunestra.lock.yaml`, all by default, and runs setup. `--dry-run` shows the plan first; `--summary` prints only a markdown table of the changes for the pull request |
-| `tunestra setup --verbose` | Also prints where every artifact comes from and what it overrides |
+| `tunestra setup --verbose` | Also prints where every artifact comes from, what it overrides, and which inherited artifacts a level excluded |
 | `tunestra uninstall` | Removes everything tunestra generated, `tunestra.lock.yaml` and its block in `.gitignore`, and takes its entries out of `.claude/settings.local.json`; the sources stay. `--dry-run` shows the list first |
 
 `tunestra setup` refuses to overwrite an `AGENTS.md` or `CLAUDE.md` that it did not generate

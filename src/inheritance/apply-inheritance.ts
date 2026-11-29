@@ -48,5 +48,14 @@ export function applyInheritance(chain: Chain): Resolution {
     subagents: subagents.artifacts,
     env: env.artifacts,
     permissions: permissions.artifacts,
+    excluded: {
+      rules: rules.excluded,
+      skills: skills.excluded,
+      commands: commands.excluded,
+      mcp: mcp.excluded,
+      subagents: subagents.excluded,
+      env: env.excluded,
+      permissions: permissions.excluded,
+    },
   };
 }
