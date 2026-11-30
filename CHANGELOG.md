@@ -1,5 +1,11 @@
 # tunestra
 
+## 0.10.0
+
+### Minor Changes
+
+- 575edca: New command `tunestra diff [sources...]` shows what `tunestra update` would change in the agents: every added, changed and removed artifact with its level. It writes nothing; `--exit-code` exits with 1 when there are changes, for CI.
+
 ## 0.9.1
 
 ### Patch Changes
