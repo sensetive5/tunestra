@@ -25,6 +25,7 @@ function createServer(key: string, config: McpConfig): ResolvedArtifact<McpServe
     origin: BASE,
     overrides: [],
     patchedBy: [],
+    policy: undefined,
   };
 }
 
@@ -122,6 +123,7 @@ describe('renderConfigToml', () => {
       origin: BASE,
       overrides: [],
       patchedBy: [],
+      policy: undefined,
     }));
 
     const toml = renderConfigToml({

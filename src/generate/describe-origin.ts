@@ -1,6 +1,6 @@
 import type { Origin, ResolvedArtifact } from '../shared/types/resolution.ts';
 
-/** For example `team, overrides base` or `base, patched by team`. */
+/** For example `team, overrides base`, `base, patched by team` or `base, locked by base`. */
 export function describeOrigin<TArtifact>(resolved: ResolvedArtifact<TArtifact>): string {
   const parts: Array<string> = [resolved.origin.level];
   const hasOverrides = resolved.overrides.length > 0;
@@ -16,6 +16,10 @@ export function describeOrigin<TArtifact>(resolved: ResolvedArtifact<TArtifact>)
     const names = joinNames(resolved.patchedBy);
 
     parts.push(`patched by ${names}`);
+  }
+
+  if (typeof resolved.policy === 'object') {
+    parts.push(`${resolved.policy.mode} by ${resolved.policy.declaredBy.name}`);
   }
 
   return parts.join(', ');

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { Agent } from '../constants/agents.ts';
 import { PresetLevel } from '../constants/levels.ts';
+import { PolicyMode } from '../constants/policies.ts';
 import { isString } from '../utils/guards.ts';
 
 const keys = z.array(z.string().min(1)).readonly();
@@ -97,6 +98,18 @@ export const excludeSchema = z.strictObject({
   permissions: keys.optional(),
 });
 
+const policyModes = z.record(z.string(), z.enum(PolicyMode));
+
+/** Artifacts that the more specific levels cannot exclude (`required`) or change (`locked`). */
+export const policiesSchema = z.strictObject({
+  rules: policyModes.optional(),
+  skills: policyModes.optional(),
+  commands: policyModes.optional(),
+  mcp: policyModes.optional(),
+  subagents: policyModes.optional(),
+  env: policyModes.optional(),
+});
+
 export const mcpPatchSchema = z.strictObject({
   command: z.string().optional(),
   args: z.array(z.string()).readonly().optional(),
@@ -116,6 +129,7 @@ export const presetManifestSchema = z.strictObject({
   extends: z.array(z.string().min(1)).readonly().default([]),
   exclude: excludeSchema.default({}),
   overrides: overridesSchema.default({}),
+  policies: policiesSchema.default({}),
   env: envSchema.default({}),
   permissions: permissionsSchema.default({}),
 });
@@ -126,6 +140,7 @@ export const projectConfigSchema = z.strictObject({
   agents: z.array(z.enum(Agent)).min(1).readonly().default([Agent.Claude]),
   exclude: excludeSchema.default({}),
   overrides: overridesSchema.default({}),
+  policies: policiesSchema.default({}),
   env: envSchema.default({}),
   permissions: permissionsSchema.default({}),
 });
@@ -136,6 +151,7 @@ export const localConfigSchema = z.strictObject({
   extends: z.array(z.string().min(1)).readonly().default([]),
   exclude: excludeSchema.default({}),
   overrides: overridesSchema.default({}),
+  policies: policiesSchema.default({}),
   env: envSchema.default({}),
   permissions: permissionsSchema.default({}),
 });

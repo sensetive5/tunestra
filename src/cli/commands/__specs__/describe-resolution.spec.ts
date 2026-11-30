@@ -22,6 +22,24 @@ describe('describeResolution', () => {
     );
   });
 
+  it('shows the policy of a protected artifact and the level that set it', async () => {
+    const root = await createTree({
+      'base/tunestra.preset.yaml':
+        'name: base\nlevel: base\npolicies:\n  rules:\n    security: locked\n',
+      'base/rules/security.md': 'Never log tokens.\n',
+      'project/tunestra.yaml': 'extends: [../base]\n',
+    });
+    const projectDir = join(root, 'project');
+    const chain = await loadChain(projectDir);
+    const resolution = applyInheritance(chain);
+
+    const description = describeResolution(resolution);
+
+    expect(description).toContain(
+      'Rules\n  security  base, locked by base  ../base/rules/security.md',
+    );
+  });
+
   it('keeps an excluded artifact in the list and names the level that excluded it', async () => {
     const projectDir = join(BASIC_INPUT, 'project');
     const chain = await loadChain(projectDir);
