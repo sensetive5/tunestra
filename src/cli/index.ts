@@ -2,6 +2,7 @@
 import { Command } from '@commander-js/extra-typings';
 import { VERSION } from '../index.ts';
 import type { UpdateTarget } from '../lock/select-updated.ts';
+import { describeDiff } from './commands/diff.ts';
 import { describeInit } from './commands/init.ts';
 import { describeSetup } from './commands/setup.ts';
 import { describeUninstall } from './commands/uninstall.ts';
@@ -59,6 +60,29 @@ program
     };
 
     await runCommand(() => describeSetup(projectDir, setupOptions));
+  });
+
+program
+  .command('diff')
+  .description('Show what tunestra update would change in the agents, without writing anything')
+  .argument('[sources...]', 'git sources to compare, like github:org/presets#v1; all by default')
+  .option('--exit-code', 'exit with 1 when there are changes, like git diff', false)
+  .action(async (sources, options) => {
+    const projectDir = process.cwd();
+    const update: UpdateTarget = sources.length === 0 ? 'all' : sources;
+
+    await runCommand(async () => {
+      const diff = await describeDiff(projectDir, {
+        update,
+      });
+      const isFailed = options.exitCode && diff.hasChanges;
+
+      if (isFailed) {
+        process.exitCode = 1;
+      }
+
+      return diff.text;
+    });
   });
 
 program

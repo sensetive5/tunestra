@@ -206,6 +206,9 @@ sources:
   moved source it prints a link to the changes on GitHub or GitLab: put it in the pull request
   of the update. `--summary` prints only a markdown table of the changes with these links, so
   it can go straight into the pull request: `tunestra update --summary | gh pr create --body-file -`.
+- `tunestra diff` shows what an update would change in the configuration of the agents,
+  before anything is written. A new commit can touch files that no preset of the project
+  uses; then `diff` says that nothing changes. The personal level is not compared.
 - Git sources of the personal level are not locked: the file is shared, and the personal
   level is not.
 
@@ -409,6 +412,7 @@ Generated files are never kept because of manual edits: change the sources inste
 | `tunestra setup` | Resolves the chain and regenerates every output |
 | `tunestra setup --dry-run` | Prints what would be written or removed, and the warnings |
 | `tunestra update [sources...]` | Moves git sources to the latest commit of their refs in `tunestra.lock.yaml`, all by default, and runs setup. `--dry-run` shows the plan first; `--summary` prints only a markdown table of the changes for the pull request |
+| `tunestra diff [sources...]` | Shows what `tunestra update` would change in the agents: every added (`+`), changed (`~`) and removed (`-`) rule, skill, command, MCP server, subagent, variable and permission, with its level. Writes nothing. `--exit-code` exits with 1 when there are changes, for CI |
 | `tunestra setup --verbose` | Also prints where every artifact comes from, what it overrides, and which inherited artifacts a level excluded |
 | `tunestra uninstall` | Removes everything tunestra generated, `tunestra.lock.yaml` and its block in `.gitignore`, and takes its entries out of `.claude/settings.local.json`; the sources stay. `--dry-run` shows the list first |
 
