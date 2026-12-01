@@ -1,5 +1,11 @@
 # tunestra
 
+## 0.11.0
+
+### Minor Changes
+
+- aa69a69: Add `policies` to protect artifacts from more specific levels. A `required` artifact cannot be excluded, and a `locked` one cannot be excluded, replaced or patched. `setup --verbose` and `AGENTS.md` show who set the policy.
+
 ## 0.10.0
 
 ### Minor Changes
