@@ -1,6 +1,12 @@
 import type { ArtifactKind } from '../shared/constants/artifacts.ts';
+import { POLICY_STRENGTH, PolicyMode } from '../shared/constants/policies.ts';
 import type { Preset } from '../shared/types/preset.ts';
-import type { ExcludedArtifact, Origin, ResolvedArtifact } from '../shared/types/resolution.ts';
+import type {
+  ExcludedArtifact,
+  Origin,
+  Policy,
+  ResolvedArtifact,
+} from '../shared/types/resolution.ts';
 
 type KeyedArtifact = {
   key: string;
@@ -26,10 +32,14 @@ export type Exclusion<TArtifact> = {
   problems: ReadonlyArray<string>;
 };
 
+/** The policies set so far, by the key of the artifact. */
+type Protections = Map<string, Policy>;
+
 /**
  * Walks the levels from general to specific. On each level: drop the excluded keys, patch
- * the inherited artifacts, then add the level's own artifacts; the same key replaces the
- * inherited one.
+ * the inherited artifacts, add the level's own artifacts, then read its policies; the same
+ * key replaces the inherited one. A policy of a general level stops the more specific
+ * levels from excluding (`required`) or changing (`locked`) the artifact.
  */
 export function inheritArtifacts<TArtifact extends KeyedArtifact>(
   levels: ReadonlyArray<Preset>,
@@ -38,12 +48,13 @@ export function inheritArtifacts<TArtifact extends KeyedArtifact>(
   patchArtifacts: PatchArtifacts<TArtifact> = skipPatches,
 ): Inheritance<TArtifact> {
   const inherited = new Map<string, ResolvedArtifact<TArtifact>>();
+  const protections: Protections = new Map();
   const excluded: Array<ExcludedArtifact<TArtifact>> = [];
   const problems: Array<string> = [];
 
   for (const level of levels) {
-    const exclusion = excludeArtifacts(inherited, level, kind);
-    const patchProblems = patchArtifacts(inherited, level);
+    const exclusion = excludeArtifacts(inherited, protections, level, kind);
+    const patchProblems = patchUnlocked(inherited, protections, level, kind, patchArtifacts);
     const ownArtifacts = selectArtifacts(level);
     const origin = createOrigin(level);
 
@@ -51,11 +62,34 @@ export function inheritArtifacts<TArtifact extends KeyedArtifact>(
     problems.push(...exclusion.problems, ...patchProblems);
 
     for (const artifact of ownArtifacts) {
+      const policy = protections.get(artifact.key);
+      const isLocked = policy?.mode === PolicyMode.Locked;
+
+      if (isLocked) {
+        problems.push(
+          `${level.name}: has its own ${kind} "${artifact.key}", but ${policy.declaredBy.name} locked it, so a more specific level cannot replace it`,
+        );
+
+        continue;
+      }
+
       addArtifact(inherited, artifact, origin);
     }
+
+    const policyProblems = declarePolicies(inherited, protections, level, kind);
+
+    problems.push(...policyProblems);
   }
 
-  const artifacts = orderFromSpecific(levels, inherited, selectArtifacts);
+  const ordered = orderFromSpecific(levels, inherited, selectArtifacts);
+  const artifacts = ordered.map((resolved) => {
+    const policy = protections.get(resolved.artifact.key);
+
+    return {
+      ...resolved,
+      policy,
+    };
+  });
 
   return {
     artifacts,
@@ -80,6 +114,7 @@ function skipPatches(): ReadonlyArray<string> {
 
 function excludeArtifacts<TArtifact>(
   inherited: Map<string, ResolvedArtifact<TArtifact>>,
+  protections: Protections,
   level: Preset,
   kind: ArtifactKind,
 ): Exclusion<TArtifact> {
@@ -99,6 +134,16 @@ function excludeArtifacts<TArtifact>(
       continue;
     }
 
+    const policy = protections.get(key);
+
+    if (typeof policy === 'object') {
+      problems.push(
+        `${level.name}: exclude.${kind} lists "${key}", but ${policy.declaredBy.name} made it ${policy.mode}, so a more specific level cannot remove it`,
+      );
+
+      continue;
+    }
+
     inherited.delete(key);
     excluded.push({
       ...resolved,
@@ -110,6 +155,93 @@ function excludeArtifacts<TArtifact>(
     excluded,
     problems,
   };
+}
+
+/** Runs the patches of a level and takes back the ones that change a locked artifact. */
+function patchUnlocked<TArtifact>(
+  inherited: Map<string, ResolvedArtifact<TArtifact>>,
+  protections: Protections,
+  level: Preset,
+  kind: ArtifactKind,
+  patchArtifacts: PatchArtifacts<TArtifact>,
+): ReadonlyArray<string> {
+  const before = new Map(inherited);
+  const problems = [...patchArtifacts(inherited, level)];
+
+  for (const entry of protections) {
+    const key = entry[0];
+    const policy = entry[1];
+    const previous = before.get(key);
+    const isLocked = policy.mode === PolicyMode.Locked;
+    const isPatched = inherited.get(key) !== previous;
+
+    if (previous === undefined || isLocked === false || isPatched === false) {
+      continue;
+    }
+
+    inherited.set(key, previous);
+    problems.push(
+      `${level.name}: overrides.${kind} patches "${key}", but ${policy.declaredBy.name} locked it, so a more specific level cannot change it`,
+    );
+  }
+
+  return problems;
+}
+
+/** Reads `policies` of a level; a policy can only get stricter down the chain. */
+function declarePolicies<TArtifact>(
+  inherited: ReadonlyMap<string, ResolvedArtifact<TArtifact>>,
+  protections: Protections,
+  level: Preset,
+  kind: ArtifactKind,
+): ReadonlyArray<string> {
+  const modes = level.policies[kind] ?? {};
+  const modeEntries = Object.entries(modes);
+  const declaredBy = createOrigin(level);
+  const problems: Array<string> = [];
+
+  for (const entry of modeEntries) {
+    const key = entry[0];
+    const mode = entry[1];
+    const hasArtifact = inherited.has(key);
+
+    if (hasArtifact === false) {
+      problems.push(
+        `${level.name}: policies.${kind} lists "${key}", but neither this level nor a more general one has it`,
+      );
+
+      continue;
+    }
+
+    const previous = protections.get(key);
+
+    if (previous === undefined) {
+      protections.set(key, {
+        mode,
+        declaredBy,
+      });
+
+      continue;
+    }
+
+    const isWeaker = POLICY_STRENGTH[mode] < POLICY_STRENGTH[previous.mode];
+    const isStronger = POLICY_STRENGTH[mode] > POLICY_STRENGTH[previous.mode];
+
+    if (isWeaker) {
+      problems.push(
+        `${level.name}: policies.${kind} makes "${key}" ${mode}, but ${previous.declaredBy.name} made it ${previous.mode}, and a more specific level cannot weaken it`,
+      );
+    }
+
+    if (isStronger) {
+      protections.set(key, {
+        mode,
+        declaredBy,
+      });
+    }
+  }
+
+  return problems;
 }
 
 function addArtifact<TArtifact extends KeyedArtifact>(
@@ -125,6 +257,7 @@ function addArtifact<TArtifact extends KeyedArtifact>(
     origin,
     overrides,
     patchedBy: [],
+    policy: undefined,
   });
 }
 

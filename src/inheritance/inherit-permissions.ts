@@ -32,6 +32,7 @@ export function inheritPermissions(levels: ReadonlyArray<Preset>): Inheritance<P
         origin,
         overrides,
         patchedBy: [],
+        policy: undefined,
       });
     }
   }

@@ -9,10 +9,12 @@ import type {
   mcpServerSchema,
   overridesSchema,
   permissionsSchema,
+  policiesSchema,
 } from '../schemas/preset.ts';
 
 export type Exclude = z.infer<typeof excludeSchema>;
 export type Overrides = z.infer<typeof overridesSchema>;
+export type Policies = z.infer<typeof policiesSchema>;
 export type McpPatch = z.infer<typeof mcpPatchSchema>;
 /** The `permissions` lists of a manifest. */
 export type Permissions = z.infer<typeof permissionsSchema>;
@@ -104,6 +106,7 @@ export type Preset<TLevel extends Level = Level, TExtension extends object = obj
   extends: ReadonlyArray<string>;
   exclude: Exclude;
   overrides: Overrides;
+  policies: Policies;
   rules: ReadonlyArray<Rule>;
   skills: ReadonlyArray<Skill>;
   commands: ReadonlyArray<Command>;

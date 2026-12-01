@@ -36,6 +36,7 @@ function createRule(
     origin,
     overrides,
     patchedBy: [],
+    policy: undefined,
   };
 }
 

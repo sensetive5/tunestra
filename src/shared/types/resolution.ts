@@ -1,4 +1,5 @@
 import type { Level } from '../constants/levels.ts';
+import type { PolicyMode } from '../constants/policies.ts';
 import type { Chain } from './chain.ts';
 import type {
   Command,
@@ -22,6 +23,12 @@ export type Origin = {
   remote: string | undefined;
 };
 
+/** The strongest policy that the levels set on an artifact, and the level that set it. */
+export type Policy = {
+  mode: PolicyMode;
+  declaredBy: Origin;
+};
+
 /**
  * An artifact after inheritance. `overrides` are the more general levels whose artifact
  * with the same key it replaced; `patchedBy` are the more specific levels that patched it.
@@ -31,6 +38,7 @@ export type ResolvedArtifact<TArtifact, TExtension extends object = object> = {
   origin: Origin;
   overrides: ReadonlyArray<Origin>;
   patchedBy: ReadonlyArray<Origin>;
+  policy: Policy | undefined;
 } & TExtension;
 
 /** An inherited artifact that a more specific level removed with `exclude`. */

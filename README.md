@@ -106,6 +106,11 @@ overrides:                  # optional: patch inherited MCP servers
     tracker:
       env:
         QUEUE: TEAM
+policies:                   # optional: protect artifacts from more specific levels
+  rules:
+    security: locked
+  mcp:
+    tracker: required
 env:                        # optional: environment variables of the agents
   MCP_TIMEOUT: 120000
 permissions:                # optional: rules in the syntax of Claude Code
@@ -242,6 +247,21 @@ Agents check `deny` first, so a `deny` rule on any level wins over an `allow` ru
 `overrides.mcp.<key>` patches an inherited server instead of replacing it: `env` and `headers`
 are merged by key (the specific value wins); `command`, `args` and `url` are replaced.
 
+### Policies
+
+By default, a more specific level can exclude, replace or patch any inherited artifact. A level
+can protect its own or inherited artifacts in `policies`, by kind and key:
+
+| Mode | Exclude | Replace or patch |
+|---|---|---|
+| `required` | no | yes: a team can set its own tracker queue |
+| `locked` | no | no |
+
+Policies work for `rules`, `skills`, `commands`, `mcp`, `subagents` and `env`, and apply to every
+more specific level, the personal one included. A more specific level can make a policy
+stricter (`required` → `locked`), but not weaker. `tunestra setup --verbose` and `AGENTS.md`
+show a protected artifact as `base, locked by base`.
+
 ### Validation
 
 `tunestra setup` stops with an error when:
@@ -256,6 +276,8 @@ are merged by key (the specific value wins); `command`, `args` and `url` are rep
   their settings, so write the value itself and keep secrets out of presets;
 - `env` sets a variable that Claude Code ignores in project settings (see below);
 - `exclude.permissions` tries to remove a `deny` rule;
+- a level excludes a `required` or `locked` artifact, replaces or patches a `locked` one,
+  weakens a policy, or sets a policy for a key that it does not have or inherit;
 - a subagent has no `description` or no instructions, an unknown field, or a file name that
   cannot be a subagent name.
 
