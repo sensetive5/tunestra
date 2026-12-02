@@ -37,6 +37,22 @@ describe('renderAgentsIndex', () => {
     expect(rules).not.toContain('| security |');
   });
 
+  it('shows the description of a mandatory rule and leaves the reason empty without one', async () => {
+    const root = await createTree({
+      'base/tunestra.preset.yaml':
+        'name: base\nlevel: base\npolicies:\n  rules:\n    security: required\n',
+      'base/rules/security.md': '---\ndescription: Handling of secrets\n---\nNever log tokens.\n',
+      'project/tunestra.yaml': 'extends: [../base]\n',
+    });
+    const projectDir = join(root, 'project');
+    const chain = await loadChain(projectDir);
+    const resolution = applyInheritance(chain);
+
+    const index = renderAgentsIndex(resolution);
+
+    expect(index).toContain('| security | base, required by base | Handling of secrets |  |');
+  });
+
   it('has no section of mandatory rules without policies', async () => {
     const root = await createTree({
       'base/tunestra.preset.yaml': 'name: base\nlevel: base\n',
