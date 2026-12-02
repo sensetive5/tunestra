@@ -26,7 +26,8 @@ team      — your team: conventions, stack, team skills
 project   — this repository: architecture, domain model, project skills
 ```
 
-More specific levels **override** general ones by artifact key or **exclude** them.
+More specific levels **override** general ones by artifact key or **exclude** them, unless a
+general level protects an artifact with a [policy](#policies).
 Agents receive the result from specific to general: when two instructions conflict, the more
 specific one wins.
 
@@ -108,7 +109,9 @@ overrides:                  # optional: patch inherited MCP servers
         QUEUE: TEAM
 policies:                   # optional: protect artifacts from more specific levels
   rules:
-    security: locked
+    security:
+      mode: locked
+      reason: Checked by the security team
   mcp:
     tracker: required
 env:                        # optional: environment variables of the agents
@@ -262,6 +265,41 @@ more specific level, the personal one included. A more specific level can make a
 stricter (`required` → `locked`), but not weaker. `tunestra setup --verbose` and `AGENTS.md`
 show a protected artifact as `base, locked by base`.
 
+`security: locked` is short for `security: { mode: locked }`. The full form can add a `reason`:
+`tunestra setup` names it when a level breaks the policy. `AGENTS.md` lists rules with a policy
+first, under "Mandatory rules", with their reason, so that agents see what they cannot skip.
+
+For example, the organization locks its security rule in `base/tunestra.preset.yaml`:
+
+```yaml
+name: base
+level: base
+policies:
+  rules:
+    security:
+      mode: locked
+      reason: Checked by the security team
+```
+
+A project that tries to drop it with `exclude: { rules: [security] }` gets an error, and
+`tunestra setup` writes nothing:
+
+```
+project: exclude.rules lists "security", but base made it locked (Checked by the security team), so a more specific level cannot remove it
+```
+
+Without the `exclude`, `AGENTS.md` starts the rules with this one:
+
+```markdown
+## Mandatory rules
+
+| Rule | Level | Description | Why | File |
+|---|---|---|---|---|
+| security | base, locked by base | Secrets and tokens | Checked by the security team | .agents/rules/40-base-security.md |
+```
+
+Quote a `reason` that contains ` #`: YAML reads the rest of the line as a comment.
+
 ### Validation
 
 `tunestra setup` stops with an error when:
@@ -289,7 +327,7 @@ For every agent:
 
 | Path | Content | Committed |
 |---|---|---|
-| `AGENTS.md` | Index: hierarchy, rules, skills, commands, MCP servers, subagents | yes |
+| `AGENTS.md` | Index: hierarchy, mandatory rules, rules, skills, commands, MCP servers, subagents | yes |
 | `.agents/rules/<NN>-<level>-<key>.md` | Rule texts, ordered from specific to general | no |
 | `.agents/skills/<key>/` | Skills | no |
 | `.tunestra/state/` | What tunestra generated last time | no |

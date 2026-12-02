@@ -66,8 +66,10 @@ export function inheritArtifacts<TArtifact extends KeyedArtifact>(
       const isLocked = policy?.mode === PolicyMode.Locked;
 
       if (isLocked) {
+        const reason = describeReason(policy);
+
         problems.push(
-          `${level.name}: has its own ${kind} "${artifact.key}", but ${policy.declaredBy.name} locked it, so a more specific level cannot replace it`,
+          `${level.name}: has its own ${kind} "${artifact.key}", but ${policy.declaredBy.name} locked it${reason}, so a more specific level cannot replace it`,
         );
 
         continue;
@@ -137,8 +139,10 @@ function excludeArtifacts<TArtifact>(
     const policy = protections.get(key);
 
     if (typeof policy === 'object') {
+      const reason = describeReason(policy);
+
       problems.push(
-        `${level.name}: exclude.${kind} lists "${key}", but ${policy.declaredBy.name} made it ${policy.mode}, so a more specific level cannot remove it`,
+        `${level.name}: exclude.${kind} lists "${key}", but ${policy.declaredBy.name} made it ${policy.mode}${reason}, so a more specific level cannot remove it`,
       );
 
       continue;
@@ -180,8 +184,10 @@ function patchUnlocked<TArtifact>(
     }
 
     inherited.set(key, previous);
+    const reason = describeReason(policy);
+
     problems.push(
-      `${level.name}: overrides.${kind} patches "${key}", but ${policy.declaredBy.name} locked it, so a more specific level cannot change it`,
+      `${level.name}: overrides.${kind} patches "${key}", but ${policy.declaredBy.name} locked it${reason}, so a more specific level cannot change it`,
     );
   }
 
@@ -195,14 +201,19 @@ function declarePolicies<TArtifact>(
   level: Preset,
   kind: ArtifactKind,
 ): ReadonlyArray<string> {
-  const modes = level.policies[kind] ?? {};
-  const modeEntries = Object.entries(modes);
+  const declarations = level.policies[kind] ?? {};
+  const declarationEntries = Object.entries(declarations);
   const declaredBy = createOrigin(level);
   const problems: Array<string> = [];
 
-  for (const entry of modeEntries) {
+  for (const entry of declarationEntries) {
     const key = entry[0];
-    const mode = entry[1];
+    const declaration = entry[1];
+    const mode = declaration.mode;
+    const policy = {
+      ...declaration,
+      declaredBy,
+    };
     const hasArtifact = inherited.has(key);
 
     if (hasArtifact === false) {
@@ -216,10 +227,7 @@ function declarePolicies<TArtifact>(
     const previous = protections.get(key);
 
     if (previous === undefined) {
-      protections.set(key, {
-        mode,
-        declaredBy,
-      });
+      protections.set(key, policy);
 
       continue;
     }
@@ -228,20 +236,28 @@ function declarePolicies<TArtifact>(
     const isStronger = POLICY_STRENGTH[mode] > POLICY_STRENGTH[previous.mode];
 
     if (isWeaker) {
+      const reason = describeReason(previous);
+
       problems.push(
-        `${level.name}: policies.${kind} makes "${key}" ${mode}, but ${previous.declaredBy.name} made it ${previous.mode}, and a more specific level cannot weaken it`,
+        `${level.name}: policies.${kind} makes "${key}" ${mode}, but ${previous.declaredBy.name} made it ${previous.mode}${reason}, and a more specific level cannot weaken it`,
       );
     }
 
     if (isStronger) {
-      protections.set(key, {
-        mode,
-        declaredBy,
-      });
+      protections.set(key, policy);
     }
   }
 
   return problems;
+}
+
+/** The reason of a policy for an error, like ` (Security review)`. */
+function describeReason(policy: Policy): string {
+  if (policy.reason === undefined) {
+    return '';
+  }
+
+  return ` (${policy.reason})`;
 }
 
 function addArtifact<TArtifact extends KeyedArtifact>(

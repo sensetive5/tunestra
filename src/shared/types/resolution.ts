@@ -26,6 +26,8 @@ export type Origin = {
 /** The strongest policy that the levels set on an artifact, and the level that set it. */
 export type Policy = {
   mode: PolicyMode;
+  /** Why the level protects the artifact, for the error and for `AGENTS.md`. */
+  reason: string | undefined;
   declaredBy: Origin;
 };
 

@@ -26,6 +26,9 @@ const HIERARCHY_INTRO =
 const RULES_INTRO =
   'Always follow these rules. Claude Code, Codex and Cursor load them automatically; other agents should read them before starting work.';
 
+const MANDATORY_RULES_INTRO =
+  'More general levels protect these rules: a more specific level cannot turn them off. Always follow them.';
+
 const SKILLS_INTRO = 'Use a skill when the task matches its description.';
 
 const SUBAGENTS_INTRO = 'Hand a task to a subagent when the task matches its description.';
@@ -63,6 +66,21 @@ export function renderRules(rules: ReadonlyArray<ResolvedArtifact<Rule>>): strin
   const table = renderTable(['Rule', 'Level', 'Description', 'File'], rows);
 
   return renderSection('Rules', RULES_INTRO, table);
+}
+
+/** Rules with a policy, with the reason the level gave for it. */
+export function renderMandatoryRules(rules: ReadonlyArray<ResolvedArtifact<Rule>>): string {
+  const rows = rules.map((rule) => {
+    const origin = describeOrigin(rule);
+    const description = rule.artifact.description ?? '';
+    const reason = rule.policy?.reason ?? '';
+    const fileName = buildRuleFileName(rule);
+
+    return [rule.artifact.key, origin, description, reason, `${AGENTS_RULES_DIR}/${fileName}`];
+  });
+  const table = renderTable(['Rule', 'Level', 'Description', 'Why', 'File'], rows);
+
+  return renderSection('Mandatory rules', MANDATORY_RULES_INTRO, table);
 }
 
 export function renderSkills(skills: ReadonlyArray<ResolvedArtifact<Skill>>): string {
