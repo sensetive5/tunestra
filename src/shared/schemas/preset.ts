@@ -98,7 +98,32 @@ export const excludeSchema = z.strictObject({
   permissions: keys.optional(),
 });
 
-const policyModes = z.record(z.string(), z.enum(PolicyMode));
+const policyMode = z.enum(PolicyMode);
+
+/** `security: locked` is short for `security: { mode: locked }`; `reason` tells why. */
+const policyDeclaration = z
+  .union([
+    policyMode,
+    z.strictObject({
+      mode: policyMode,
+      reason: z.string().min(1).optional(),
+    }),
+  ])
+  .transform((declaration) => {
+    if (typeof declaration === 'string') {
+      return {
+        mode: declaration,
+        reason: undefined,
+      };
+    }
+
+    return {
+      mode: declaration.mode,
+      reason: declaration.reason,
+    };
+  });
+
+const policyModes = z.record(z.string(), policyDeclaration);
 
 /** Artifacts that the more specific levels cannot exclude (`required`) or change (`locked`). */
 export const policiesSchema = z.strictObject({

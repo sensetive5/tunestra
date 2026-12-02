@@ -108,7 +108,9 @@ overrides:                  # optional: patch inherited MCP servers
         QUEUE: TEAM
 policies:                   # optional: protect artifacts from more specific levels
   rules:
-    security: locked
+    security:
+      mode: locked
+      reason: Security review, ask #<team_name>
   mcp:
     tracker: required
 env:                        # optional: environment variables of the agents
@@ -261,6 +263,10 @@ Policies work for `rules`, `skills`, `commands`, `mcp`, `subagents` and `env`, a
 more specific level, the personal one included. A more specific level can make a policy
 stricter (`required` → `locked`), but not weaker. `tunestra setup --verbose` and `AGENTS.md`
 show a protected artifact as `base, locked by base`.
+
+`security: locked` is short for `security: { mode: locked }`. The full form can add a `reason`:
+`tunestra setup` names it when a level breaks the policy. `AGENTS.md` lists rules with a policy
+first, under "Mandatory rules", with their reason, so that agents see what they cannot skip.
 
 ### Validation
 

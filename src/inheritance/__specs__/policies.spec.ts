@@ -113,4 +113,28 @@ describe('policies', () => {
 
     expect(act).toThrow('policies.env lists "HTTPS_PROXY", but neither this level');
   });
+
+  it('names the reason of the policy in the error', async () => {
+    const chain = await loadWithPolicies(
+      ['  rules:', '    security:', '      mode: required', '      reason: Security review'],
+      ['exclude:', '  rules: [security]'],
+    );
+
+    const act = () => applyInheritance(chain);
+
+    expect(act).toThrow('base made it required (Security review), so a more specific level');
+  });
+
+  it('keeps the policy of the general level when a specific level repeats the mode', async () => {
+    const chain = await loadWithPolicies(
+      ['  rules:', '    security:', '      mode: locked', '      reason: Security review'],
+      ['policies:', '  rules:', '    security:', '      mode: locked', '      reason: Ours'],
+    );
+
+    const resolution = applyInheritance(chain);
+
+    const [security] = resolution.rules;
+    expect(security?.policy?.reason).toBe('Security review');
+    expect(security?.policy?.declaredBy.name).toBe('base');
+  });
 });
