@@ -1,5 +1,11 @@
 # tunestra
 
+## 0.12.0
+
+### Minor Changes
+
+- 1db90e9: A policy can now have a `reason`, which `tunestra setup` shows when a level breaks the policy. `AGENTS.md` lists rules with a policy first, under "Mandatory rules", with their reason.
+
 ## 0.11.0
 
 ### Minor Changes
