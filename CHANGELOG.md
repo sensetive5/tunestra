@@ -1,5 +1,11 @@
 # tunestra
 
+## 0.13.0
+
+### Minor Changes
+
+- 8c11257: Add `tunestra validate` for CI. It checks policies, the lock file and the committed files like `AGENTS.md` without writing anything, and exits with 1 when something is wrong.
+
 ## 0.12.0
 
 ### Minor Changes
