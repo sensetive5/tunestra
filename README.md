@@ -321,6 +321,40 @@ Quote a `reason` that contains ` #`: YAML reads the rest of the line as a commen
 
 All problems are reported at once, in the order of the files, so you can fix them in one pass.
 
+### Checking in CI
+
+A policy only protects what goes through review. `tunestra validate` checks a pull request
+without writing anything and exits with 1 when:
+
+- the chain has any of the problems above, a broken policy included;
+- `tunestra.lock.yaml` misses a git source, keeps one that no preset uses, or a source at
+  its locked commit has other files than the lock file says;
+- a committed file (`AGENTS.md`, `CLAUDE.md`, `.claude/settings.json`) differs from what
+  `tunestra setup` writes: someone edited it by hand or did not run setup after a change.
+
+The personal level is not checked: it is not committed. A GitHub Actions job:
+
+```yaml
+validate-agents:
+  runs-on: ubuntu-latest
+  permissions:
+    contents: read
+  steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+    - run: npx --yes tunestra@0.13.0 validate   # pin the version, like any tool in CI
+      env:
+        TUNESTRA_GIT_TOKEN: ${{ secrets.TUNESTRA_GIT_TOKEN }}   # only for private presets
+```
+
+For private presets, use a token that can only read the presets repository.
+
+`validate` checks the chain that the project declares. A project that removes the preset of
+the organization from `extends` removes its policies too, so protect `tunestra.yaml` with
+review, for example with a `CODEOWNERS` rule.
+
 ## What gets generated
 
 For every agent:
@@ -473,6 +507,7 @@ Generated files are never kept because of manual edits: change the sources inste
 | `tunestra setup --dry-run` | Prints what would be written or removed, and the warnings |
 | `tunestra update [sources...]` | Moves git sources to the latest commit of their refs in `tunestra.lock.yaml`, all by default, and runs setup. `--dry-run` shows the plan first; `--summary` prints only a markdown table of the changes for the pull request |
 | `tunestra diff [sources...]` | Shows what `tunestra update` would change in the agents: every added (`+`), changed (`~`) and removed (`-`) rule, skill, command, MCP server, subagent, variable and permission, with its level. Writes nothing. `--exit-code` exits with 1 when there are changes, for CI |
+| `tunestra validate` | Checks policies, `tunestra.lock.yaml` and the committed files without writing anything; exits with 1 when something is wrong. For CI, see [Checking in CI](#checking-in-ci) |
 | `tunestra setup --verbose` | Also prints where every artifact comes from, what it overrides, and which inherited artifacts a level excluded |
 | `tunestra uninstall` | Removes everything tunestra generated, `tunestra.lock.yaml` and its block in `.gitignore`, and takes its entries out of `.claude/settings.local.json`; the sources stay. `--dry-run` shows the list first |
 

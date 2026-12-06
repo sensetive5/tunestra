@@ -6,6 +6,7 @@ import { describeDiff } from './commands/diff.ts';
 import { describeInit } from './commands/init.ts';
 import { describeSetup } from './commands/setup.ts';
 import { describeUninstall } from './commands/uninstall.ts';
+import { describeValidate } from './commands/validate.ts';
 import { runCommand } from './run-command.ts';
 
 const program = new Command()
@@ -83,6 +84,17 @@ program
 
       return diff.text;
     });
+  });
+
+program
+  .command('validate')
+  .description(
+    'Check policies, the lock file and the committed files without writing anything, for CI',
+  )
+  .action(async () => {
+    const projectDir = process.cwd();
+
+    await runCommand(() => describeValidate(projectDir));
   });
 
 program
