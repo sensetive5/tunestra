@@ -1,0 +1,52 @@
+name: tunestra validate
+description: Check that the AI agent configuration of a project follows its presets and their policies
+author: sensetive5
+branding:
+  icon: check-circle
+  color: purple
+
+inputs:
+  working-directory:
+    description: The directory with tunestra.yaml
+    required: false
+    default: .
+  token:
+    description: A token with read access to private presets; tunestra reads it as TUNESTRA_GIT_TOKEN
+    required: false
+    default: ''
+  version:
+    description: The version of tunestra to run; by default, the version of this action
+    required: false
+    default: ''
+  node-version:
+    description: The Node.js version to install; empty to use the Node.js of the runner (22.18 or newer)
+    required: false
+    default: '22'
+
+runs:
+  using: composite
+  steps:
+    - if: inputs.node-version != ''
+      uses: actions/setup-node@v7
+      with:
+        node-version: ${{ inputs.node-version }}
+    # Inputs go through env, not into the script, so that no value can run as a command.
+    - shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        INPUT_VERSION: ${{ inputs.version }}
+        INPUT_TOKEN: ${{ inputs.token }}
+      run: |
+        version="$INPUT_VERSION"
+
+        if [ -z "$version" ]; then
+          version=$(node -p "require(require('node:path').join(process.env.ACTION_PATH, 'package.json')).version")
+        fi
+
+        # A missing secret is an empty value; an empty token breaks public presets.
+        if [ -n "$INPUT_TOKEN" ]; then
+          export TUNESTRA_GIT_TOKEN="$INPUT_TOKEN"
+        fi
+
+        npx --yes "tunestra@$version" validate
