@@ -1,5 +1,11 @@
 # tunestra
 
+## 0.14.0
+
+### Minor Changes
+
+- 32d7e1f: Add a GitHub Action that runs `tunestra validate`: `uses: sensetive5/tunestra@v<version>`. An empty `TUNESTRA_GIT_TOKEN`, which CI sets when a secret is missing, now counts as no token, so public presets still download.
+
 ## 0.13.0
 
 ### Minor Changes
