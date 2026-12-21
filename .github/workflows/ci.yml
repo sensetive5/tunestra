@@ -38,3 +38,41 @@ jobs:
           token: ${{ secrets.CODECOV_TOKEN }}
           # Pull requests from forks have no token; their CI must still pass.
           fail_ci_if_error: false
+
+  action:
+    runs-on: ubuntu-latest
+    # The action runs the version from package.json, which must be on npm already: not on
+    # the release pull request, and not on main, where the release is published at the same time.
+    if: github.event_name == 'pull_request' && github.head_ref != 'changeset-release/main'
+    env:
+      DEMO_DIR: ${{ github.workspace }}/../demo
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Create a project and run setup
+        run: |
+          mkdir -p "$DEMO_DIR/base/rules" "$DEMO_DIR/project"
+          printf 'name: base\nlevel: base\npolicies:\n  rules:\n    security: locked\n' > "$DEMO_DIR/base/tunestra.preset.yaml"
+          printf 'Never log tokens.\n' > "$DEMO_DIR/base/rules/security.md"
+          printf 'extends: [../base]\n' > "$DEMO_DIR/project/tunestra.yaml"
+          version=$(node -p "require('./package.json').version")
+          cd "$DEMO_DIR/project"
+          npx --yes "tunestra@$version" setup
+      - name: Validate a project after setup
+        uses: ./
+        with:
+          working-directory: ${{ env.DEMO_DIR }}/project
+      - name: Edit AGENTS.md by hand
+        run: echo '# Edited' >> "$DEMO_DIR/project/AGENTS.md"
+      - name: Validate the edited project
+        id: edited
+        continue-on-error: true
+        uses: ./
+        with:
+          working-directory: ${{ env.DEMO_DIR }}/project
+          node-version: ''
+      - name: Expect the edited project to fail
+        if: steps.edited.outcome != 'failure'
+        run: exit 1

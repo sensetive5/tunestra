@@ -4,11 +4,12 @@ import { getErrorMessage } from '../shared/errors/get-error-message.ts';
 import { TunestraError } from '../shared/errors/tunestra-error.ts';
 import type { DownloadRepository } from '../shared/types/source.ts';
 import { describeRepository } from './parse-git-source.ts';
+import { readGitToken } from './read-git-token.ts';
 
 /** Downloads a repository as an archive over HTTPS, so git is not needed. */
 export const downloadRepository: DownloadRepository = async (source, dir) => {
   const repository = describeRepository(source);
-  const token = process.env[GIT_TOKEN_VARIABLE];
+  const token = readGitToken();
   const options = createDownloadOptions(dir, token);
 
   try {

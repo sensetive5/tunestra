@@ -4,6 +4,7 @@ import { TunestraError } from '../shared/errors/tunestra-error.ts';
 import { COMMIT_PATTERN } from '../shared/schemas/lock.ts';
 import type { GitSource, ResolveCommit } from '../shared/types/source.ts';
 import { describeRepository } from './parse-git-source.ts';
+import { readGitToken } from './read-git-token.ts';
 
 const GITHUB_API = 'https://api.github.com';
 const GITLAB_API = 'https://gitlab.com/api/v4';
@@ -28,7 +29,7 @@ export const resolveCommit: ResolveCommit = async (source) => {
   }
 
   const repository = describeRepository(source);
-  const token = process.env[GIT_TOKEN_VARIABLE];
+  const token = readGitToken();
   const request = createCommitRequest(source, token);
   const advice = `Check the name and the ref; for a private repository, set ${GIT_TOKEN_VARIABLE} to a token with read access`;
   let response: Response;

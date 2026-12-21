@@ -332,7 +332,8 @@ without writing anything and exits with 1 when:
 - a committed file (`AGENTS.md`, `CLAUDE.md`, `.claude/settings.json`) differs from what
   `tunestra setup` writes: someone edited it by hand or did not run setup after a change.
 
-The personal level is not checked: it is not committed. A GitHub Actions job:
+The personal level is not checked: it is not committed. On GitHub, use the action of this
+repository, from `v0.14.0` on; its tag is also the version of tunestra that it runs:
 
 ```yaml
 validate-agents:
@@ -340,14 +341,20 @@ validate-agents:
   permissions:
     contents: read
   steps:
-    - uses: actions/checkout@v4
-    - uses: actions/setup-node@v4
+    - uses: actions/checkout@v7
+    - uses: sensetive5/tunestra@v0.14.0
       with:
-        node-version: 22
-    - run: npx --yes tunestra@0.13.0 validate   # pin the version, like any tool in CI
-      env:
-        TUNESTRA_GIT_TOKEN: ${{ secrets.TUNESTRA_GIT_TOKEN }}   # only for private presets
+        token: ${{ secrets.TUNESTRA_GIT_TOKEN }}   # only for private presets
 ```
+
+| Input | Default | What it does |
+|---|---|---|
+| `working-directory` | `.` | The directory with `tunestra.yaml` |
+| `token` | none | A token for private presets, read as `TUNESTRA_GIT_TOKEN` |
+| `version` | the tag of the action | The version of tunestra to run |
+| `node-version` | `22` | The Node.js version to install; empty to use the one of the runner |
+
+In other CI systems, run `npx --yes tunestra@<version> validate` with Node.js 22.18 or newer.
 
 For private presets, use a token that can only read the presets repository.
 
